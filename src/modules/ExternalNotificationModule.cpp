@@ -289,6 +289,20 @@ void ExternalNotificationModule::setExternalState(uint8_t index, bool on)
 #endif
 }
 
+#ifdef VIBRA_FOLLOWS_RINGTONE
+// Board option for screens whose bell only sets the ringtone (device-ui sends "Silent:" for banner only): no buzzer
+// here, so the silent ringtone also keeps the vibration motor quiet. Takes effect at once, no reboot.
+static bool vibraSilencedByRingtone()
+{
+    return rtttlConfig.ringtone[0] == '\0' || strncmp(rtttlConfig.ringtone, "Silent:", 7) == 0;
+}
+#else
+static bool vibraSilencedByRingtone()
+{
+    return false;
+}
+#endif
+
 bool ExternalNotificationModule::getExternal(uint8_t index)
 {
     return externalCurrentState[index];
@@ -461,8 +475,9 @@ ProcessMessage ExternalNotificationModule::handleReceived(const meshtastic_MeshP
 
             // Alert GPIO Vibra when receiving a bell = alertBellVibra: true
             // Alert GPIO Vibra when receiving a message = alertMessageVibra: true
-            const bool vibraShouldAlert = (moduleConfig.external_notification.alert_bell_vibra && containsBell) ||
+            bool vibraShouldAlert = (moduleConfig.external_notification.alert_bell_vibra && containsBell) ||
                                           (moduleConfig.external_notification.alert_message_vibra && !is_muted);
+            vibraShouldAlert = vibraShouldAlert && !vibraSilencedByRingtone();
 
             // Alert GPIO Buzzer when receiving a bell = alertBellBuzzer: true
             // Alert GPIO Buzzer when receiving a message = alertMessageBuzzer: true
@@ -557,7 +572,7 @@ void ExternalNotificationModule::startNotification()
     const bool buzzerModeIsDirectOnly = (config.device.buzzer_mode == meshtastic_Config_DeviceConfig_BuzzerMode_DIRECT_MSG_ONLY);
 
     const bool generic = moduleConfig.external_notification.alert_message;
-    const bool vibra = moduleConfig.external_notification.alert_message_vibra;
+    const bool vibra = moduleConfig.external_notification.alert_message_vibra && !vibraSilencedByRingtone();
     const bool buzzer = canBuzz() && moduleConfig.external_notification.alert_message_buzzer && !buzzerModeIsDirectOnly;
     if (canBuzz() && moduleConfig.external_notification.alert_message_buzzer && buzzerModeIsDirectOnly)
         LOG_INFO("Non-message buzzer was suppressed because buzzer mode DIRECT_MSG_ONLY");
