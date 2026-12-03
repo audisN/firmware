@@ -721,6 +721,13 @@ int MeshService::onGPSChanged(const meshtastic::GPSStatus *newStatus)
 #endif
 bool MeshService::isToPhoneQueueEmpty()
 {
+#ifdef UI_OWN_TOPHONE_QUEUE
+    // Callers ask whether a local update (own telemetry, position) may go to the clients now. The screen drains its
+    // own queue; the phone queue is only drained by a phone and stays full while none is connected, which would stop
+    // these updates for the screen too (battery % frozen).
+    if (uiApiPresent)
+        return toUiQueue.isEmpty() || toPhoneQueue.isEmpty();
+#endif
     return toPhoneQueue.isEmpty();
 }
 
