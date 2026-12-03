@@ -24,6 +24,9 @@
 #define BATTERY_PIN 9
 #define ADC_CHANNEL ADC_CHANNEL_8
 #define ADC_MULTIPLIER 2.0
+// No VBUS sense pin: report "on USB" only while a USB host is talking to the native port
+// (a full Li-ion reads >4.2 V right after boot and was shown as "plugged in")
+#define USB_HOST_PWR_DETECT
 
 // GPS on the UART header P2 (UART0 pins; console runs over native USB CDC)
 #define GPS_RX_PIN 44 // header P2 "RX" <- GPS TX
